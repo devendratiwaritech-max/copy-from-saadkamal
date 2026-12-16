@@ -9,6 +9,7 @@ const { liveModels } = require("./providers");
 
 const jpeg = "data:image/jpeg;base64,";
 const frameInterval = 1000;
+const retryableCloseCodes = new Set([1000, 1001, 1006, 1011, 1012, 1013, 1014]);
 
 // Before the socket opens, a transport error says nothing about the API key.
 // Match only known codes. The error text can contain a credential or URL.
@@ -217,13 +218,16 @@ class Gemini {
             "Gemini Live refused the connection (" + res.statusCode + ").",
         );
       });
-      ws.on("close", (code) =>
+      ws.on("close", (code) => {
+        if (!current()) return;
+        if (!this.ready && retry && retryableCloseCodes.has(code))
+          return retryHandshake();
         fail(
           code === 1008 || code === 1007
             ? "Check your API key and access to " + this.model + "."
             : "Gemini Live disconnected. Start again to reconnect.",
-        ),
-      );
+        );
+      });
       ws.on("message", (data) => {
         if (!current()) return;
         let event;

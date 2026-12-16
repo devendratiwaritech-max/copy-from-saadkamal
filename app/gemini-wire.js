@@ -3,6 +3,41 @@
 const { tool } = require("./commands");
 const { instructions } = require("./realtime");
 
+const speechLanguages = {
+  de: "de-DE",
+  en: "en-US",
+  es: "es-US",
+  fr: "fr-FR",
+  hi: "hi-IN",
+  pt: "pt-BR",
+  ar: "ar-XA",
+  id: "id-ID",
+  it: "it-IT",
+  ja: "ja-JP",
+  tr: "tr-TR",
+  vi: "vi-VN",
+  bn: "bn-IN",
+  gu: "gu-IN",
+  kn: "kn-IN",
+  ml: "ml-IN",
+  mr: "mr-IN",
+  ta: "ta-IN",
+  te: "te-IN",
+  nl: "nl-NL",
+  ko: "ko-KR",
+  zh: "cmn-CN",
+  pl: "pl-PL",
+  ru: "ru-RU",
+  th: "th-TH",
+};
+const speechLanguageCodes = new Set([
+  ...Object.values(speechLanguages),
+  "en-AU",
+  "en-GB",
+  "en-IN",
+  "es-ES",
+  "fr-CA",
+]);
 function prompt(preferences) {
   return (
     instructions +
@@ -11,7 +46,12 @@ function prompt(preferences) {
   );
 }
 
-function google(key, model, preferences) {
+function google(key, model, preferences, language) {
+  const languageCode =
+    language === "auto"
+      ? undefined
+      : speechLanguages[language] ||
+        (speechLanguageCodes.has(language) ? language : null);
   return {
     url:
       "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" +
@@ -20,7 +60,10 @@ function google(key, model, preferences) {
     setup: (handle) => ({
       setup: {
         model: "models/" + model,
-        generationConfig: { responseModalities: ["AUDIO"] },
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          ...(languageCode ? { speechConfig: { languageCode } } : {}),
+        },
         systemInstruction: { parts: [{ text: prompt(preferences) }] },
         inputAudioTranscription: {},
         outputAudioTranscription: {},
@@ -75,6 +118,14 @@ function google(key, model, preferences) {
     },
     read(e) {
       const content = e.serverContent;
+      const audio = (content?.modelTurn?.parts || [])
+        .map((part) => part?.inlineData)
+        .filter(
+          (part) =>
+            typeof part?.data === "string" &&
+            /^audio\/pcm(?:;rate=\d+)?$/i.test(part.mimeType || ""),
+        )
+        .map(({ mimeType, data }) => ({ mimeType, data }));
       return {
         ready: !!e.setupComplete,
         resume: e.sessionResumptionUpdate,
@@ -87,6 +138,7 @@ function google(key, model, preferences) {
         interrupted: content?.interrupted,
         cancelled: e.toolCallCancellation?.ids,
         delta: content?.outputTranscription?.text,
+        audio,
         calls: e.toolCall?.functionCalls,
         done:
           content?.turnComplete && content.interactionStatus !== "IN_PROGRESS",

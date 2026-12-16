@@ -24,6 +24,9 @@ let voice = false,
   busy = false,
   stream,
   context,
+  outputContext,
+  outputTime = 0,
+  outputSources = new Set(),
   audioTimer,
   recorder,
   display,
@@ -139,6 +142,59 @@ function speak(text) {
   if (input.lang) utterance.lang = input.lang;
   synthesis.speak(utterance);
 }
+function cancelOutputAudio() {
+  for (const source of outputSources) {
+    source.onended = null;
+    source.stop();
+    source.disconnect();
+  }
+  outputSources.clear();
+  outputTime = 0;
+}
+function warmOutputAudio() {
+  try {
+    if (!outputContext) outputContext = new AudioContext();
+    if (outputContext.state !== "running") outputContext.resume().catch(fail);
+  } catch (error) {
+    fail(error);
+  }
+}
+function playOutputAudio(chunk) {
+  const match = /^audio\/pcm(?:;rate=(\d+))?$/i.exec(chunk?.mimeType || "");
+  const rate = Number(match?.[1] || 24000);
+  if (
+    !match ||
+    !Number.isSafeInteger(rate) ||
+    rate < 8000 ||
+    rate > 96000 ||
+    typeof chunk.data !== "string"
+  )
+    throw Error("Unsupported Gemini Live audio format.");
+  const encoded = window.atob(chunk.data);
+  if (!encoded.length || encoded.length % 2)
+    throw Error("Invalid Gemini Live audio chunk.");
+  const bytes = new Uint8Array(encoded.length);
+  for (let i = 0; i < encoded.length; i++) bytes[i] = encoded.charCodeAt(i);
+  const view = new DataView(bytes.buffer);
+  const audio = outputContext || new AudioContext();
+  outputContext = audio;
+  if (audio.state !== "running") audio.resume().catch(fail);
+  const buffer = audio.createBuffer(1, bytes.length / 2, rate);
+  const samples = buffer.getChannelData(0);
+  for (let i = 0; i < samples.length; i++)
+    samples[i] = view.getInt16(i * 2, true) / 32768;
+  const source = audio.createBufferSource();
+  source.buffer = buffer;
+  source.connect(audio.destination);
+  source.onended = () => {
+    outputSources.delete(source);
+    source.disconnect();
+  };
+  const start = Math.max(audio.currentTime, outputTime);
+  source.start(start);
+  outputTime = start + buffer.duration;
+  outputSources.add(source);
+}
 function fail(e) {
   status(
     tr(e.message.replace(/^Error invoking remote method '[^']+': Error: /, "")),
@@ -187,6 +243,9 @@ function releaseDisplay() {
 function reset() {
   release();
   window.speechSynthesis?.cancel();
+  cancelOutputAudio();
+  outputContext?.close();
+  outputContext = null;
   clearTimeout(audioTimer);
   context?.close();
   context = null;
@@ -257,6 +316,7 @@ $("command").onsubmit = async (e) => {
   e.preventDefault();
   if (!$("settings").hidden) return;
   if (input.value.trim()) {
+    warmOutputAudio();
     clearTimeout(startErrorTimer);
     preview("");
     sky.send("command", input.value);
@@ -271,6 +331,7 @@ $("command").onsubmit = async (e) => {
 let starting;
 async function beginVoice(automatic = false) {
   if (starting === version) return;
+  warmOutputAudio();
   clearTimeout(startErrorTimer);
   const requested = (starting = version);
   try {
@@ -429,6 +490,17 @@ sky.on("ui", async (name, data) => {
       break;
     case "speak":
       speak(data);
+      break;
+    case "audioOutput":
+      try {
+        playOutputAudio(data);
+      } catch (error) {
+        cancelOutputAudio();
+        fail(error);
+      }
+      break;
+    case "audioCancel":
+      cancelOutputAudio();
       break;
     case "release":
       release();

@@ -11,6 +11,8 @@ function loadBar(options = {}) {
   const processors = [];
   const results = [];
   const utterances = [];
+  const audioBuffers = [];
+  const audioSources = [];
   let speechCancels = 0;
   const speechSynthesis = {
     cancel() {
@@ -117,9 +119,36 @@ function loadBar(options = {}) {
     constructor() {
       this.audioWorklet = { addModule: async () => {} };
       this.destination = {};
+      this.currentTime = 3;
+      this.state = "running";
     }
     createMediaStreamSource() {
       return { connect: () => ({ connect: () => ({}) }) };
+    }
+    createBuffer(_channels, length, sampleRate) {
+      const samples = new Float32Array(length);
+      const buffer = {
+        sampleRate,
+        duration: length / sampleRate,
+        samples,
+        getChannelData: () => samples,
+      };
+      audioBuffers.push(buffer);
+      return buffer;
+    }
+    createBufferSource() {
+      const source = {
+        connect() {},
+        disconnect() {},
+        start(when) {
+          this.startedAt = when;
+        },
+        stop() {
+          this.stopped = (this.stopped || 0) + 1;
+        },
+      };
+      audioSources.push(source);
+      return source;
     }
     async resume() {}
     async close() {}
@@ -132,7 +161,10 @@ function loadBar(options = {}) {
   }
   const sandbox = {
     document,
-    window: { speechSynthesis },
+    window: {
+      speechSynthesis,
+      atob: (data) => Buffer.from(data, "base64").toString("binary"),
+    },
     SpeechSynthesisUtterance: class {
       constructor(text) {
         this.text = text;
@@ -182,6 +214,8 @@ function loadBar(options = {}) {
     results,
     processors,
     utterances,
+    audioBuffers,
+    audioSources,
     speechCancels: () => speechCancels,
     ui: (name, data) => emit(name, data),
     showApprovalReset: sandbox.showApprovalReset,
@@ -465,6 +499,33 @@ test("final replies are spoken in the selected language and status noise is igno
   assert.equal(utterances.length, 1);
   await ui("reset");
   assert.equal(speechCancels(), 2);
+});
+
+test("Google PCM chunks play as they arrive and interruption cancels queued audio", async () => {
+  const { ui, audioBuffers, audioSources } = loadBar();
+  await ui("audioOutput", {
+    mimeType: "audio/pcm;rate=24000",
+    data: "AAD/fw==",
+  });
+  assert.equal(audioBuffers.length, 1);
+  assert.equal(audioBuffers[0].sampleRate, 24000);
+  assert.deepEqual([...audioBuffers[0].samples], [0, 32767 / 32768]);
+  assert.equal(audioSources[0].buffer, audioBuffers[0]);
+  assert.equal(audioSources[0].startedAt, 3);
+  await ui("audioOutput", {
+    mimeType: "audio/pcm;rate=24000",
+    data: "AAD/fw==",
+  });
+  assert.equal(audioSources[1].startedAt, 3 + 2 / 24000);
+  await ui("audioCancel");
+  assert.equal(audioSources[0].stopped, 1);
+  assert.equal(audioSources[1].stopped, 1);
+  await ui("audioOutput", {
+    mimeType: "audio/pcm;rate=24000",
+    data: "AAD/fw==",
+  });
+  await ui("reset");
+  assert.equal(audioSources[2].stopped, 1);
 });
 
 function displayStream() {

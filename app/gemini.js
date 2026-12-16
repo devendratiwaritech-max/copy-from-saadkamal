@@ -119,6 +119,7 @@ class Gemini {
       key,
       this.model,
       this.preferences,
+      this.language,
     );
     this.rate = this.wire.rate;
     this.seen = new Set();
@@ -283,10 +284,12 @@ class Gemini {
     }
   }
   begin() {
+    this.cancelOutputAudio?.();
     this.turn?.controller.abort();
     const turn = (this.turn = {
       rounds: 0,
       reply: "",
+      audioOutput: false,
       controller: new AbortController(),
     });
     this.loud = 0;
@@ -392,6 +395,10 @@ class Gemini {
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
     if (!turn || turn.preparing) return;
+    for (const chunk of e.audio || []) {
+      turn.audioOutput = true;
+      this.outputAudio?.(chunk);
+    }
     if (e.transcript && this.streaming) {
       // Google streams input transcription in fragments; OpenRouter sends it whole.
       turn.heard = this.direct
@@ -421,7 +428,9 @@ class Gemini {
       turn.controller.abort();
       this.turn = null;
       clearTimeout(this.timer);
-      this.done(turn.reply.trim() || "Done");
+      this.done(turn.reply.trim() || "Done", {
+        audioOutput: turn.audioOutput,
+      });
       this.renewIfIdle();
     }
   }
@@ -470,7 +479,9 @@ class Gemini {
     if (repeat && turn.skipped) {
       this.turn = null;
       clearTimeout(this.timer);
-      this.done("Paused a repeated action. Ask to continue.");
+      this.done("Paused a repeated action. Ask to continue.", {
+        audioOutput: turn.audioOutput,
+      });
       this.renewIfIdle();
       return;
     }
@@ -517,7 +528,9 @@ class Gemini {
         this.turn = null;
         turn.controller.abort();
         clearTimeout(this.timer);
-        this.done(turn.target ? "Marked · " + turn.target : "Done");
+        this.done(turn.target ? "Marked · " + turn.target : "Done", {
+          audioOutput: turn.audioOutput,
+        });
         this.renewIfIdle();
         return;
       }
@@ -536,6 +549,7 @@ class Gemini {
     }
   }
   barge() {
+    this.cancelOutputAudio?.();
     if (!this.turn) return;
     this.turn.controller.abort();
     this.turn = null;
@@ -544,6 +558,7 @@ class Gemini {
     this.done("Listening…");
   }
   interrupt() {
+    this.cancelOutputAudio?.();
     this.turn?.controller.abort();
     this.cancel();
     if (this.turn || this.speaking) {
@@ -568,6 +583,7 @@ class Gemini {
     this.finishConnect = null;
   }
   close() {
+    this.cancelOutputAudio?.();
     this.turn?.controller.abort();
     this.closed = true;
     this.turn = null;

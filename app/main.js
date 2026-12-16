@@ -545,7 +545,7 @@ function listeningTip() {
     ? tr("Opensky · Sharing screen and microphone")
     : tr("Opensky · Listening");
 }
-function finish(message) {
+function finish(message, details = {}) {
   if (guard.unverifiedClick)
     message = tr(
       "No visible change near the click. Check the result before continuing.",
@@ -558,7 +558,7 @@ function finish(message) {
   disarm();
   busy = false;
   status(message);
-  ui("speak", message);
+  if (!details.audioOutput) ui("speak", message);
   ui("busy", false);
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");
@@ -1028,6 +1028,8 @@ function connect() {
     act: (steps, localOnly) =>
       act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
     done: finish,
+    outputAudio: (chunk) => ui("audioOutput", chunk),
+    cancelOutputAudio: () => ui("audioCancel"),
     preview: () => visibility?.restore(),
     error: (message) => {
       stop(message);

@@ -45,7 +45,10 @@ function setup(t, provider = "gemini", options = {}) {
   const actions = [],
     answers = [],
     errors = [],
-    status = [];
+    status = [],
+    audioOutput = [],
+    audioCancels = [],
+    completions = [];
   let cancelled = 0;
   const bot = new Gemini(
     provider === "gemini" ? "google-test" : "sk-or-test",
@@ -59,7 +62,12 @@ function setup(t, provider = "gemini", options = {}) {
         cancelled++;
       },
       status: (s) => status.push(s),
-      done: (s) => answers.push(s),
+      done: (s, details) => {
+        answers.push(s);
+        completions.push(details);
+      },
+      outputAudio: (chunk) => audioOutput.push(chunk),
+      cancelOutputAudio: () => audioCancels.push(true),
       error: (s) => errors.push(s),
       act: async (steps) => {
         actions.push(steps);
@@ -70,7 +78,17 @@ function setup(t, provider = "gemini", options = {}) {
     Socket,
   );
   t.after(() => bot.close());
-  return { bot, actions, answers, errors, status, cancelled: () => cancelled };
+  return {
+    bot,
+    actions,
+    answers,
+    errors,
+    status,
+    audioOutput,
+    audioCancels,
+    completions,
+    cancelled: () => cancelled,
+  };
 }
 async function start(bot) {
   const ready = bot.voiceReady();
@@ -94,6 +112,7 @@ test("Google setup blocks media until handshake and typed input starts no backgr
   assert.equal(new URL(ws.url).hostname, "generativelanguage.googleapis.com");
   const config = ws.sent[0].setup;
   assert.equal(config.model, "models/gemini-4-live");
+  assert.equal(config.generationConfig.speechConfig, undefined);
   assert.equal(
     config.tools[0].functionDeclarations[0].behavior,
     "NON_BLOCKING",
@@ -114,6 +133,68 @@ test("Google setup blocks media until handshake and typed input starts no backgr
     },
   });
   assert.deepEqual(answers, ["Blue."]);
+});
+test("Google Live streams native audio for immediate playback and marks the final reply", async (t) => {
+  const { bot, audioOutput, answers, completions } = setup(t, "gemini", {
+    language: "hi",
+  });
+  const ws = await start(bot);
+  assert.equal(
+    ws.sent[0].setup.generationConfig.speechConfig.languageCode,
+    "hi-IN",
+  );
+  await bot.ask("नमस्ते");
+  ws.message({
+    serverContent: {
+      modelTurn: {
+        parts: [
+          { text: "नमस्ते." },
+          {
+            inlineData: {
+              mimeType: "audio/pcm;rate=24000",
+              data: "AAD/fw==",
+            },
+          },
+          {
+            inlineData: { mimeType: "image/jpeg", data: "not-audio" },
+          },
+        ],
+      },
+      outputTranscription: { text: "नमस्ते." },
+    },
+  });
+  await flush();
+  assert.deepEqual(audioOutput, [
+    { mimeType: "audio/pcm;rate=24000", data: "AAD/fw==" },
+  ]);
+  ws.message({ serverContent: { turnComplete: true } });
+  assert.deepEqual(answers, ["नमस्ते."]);
+  assert.deepEqual(completions, [{ audioOutput: true }]);
+});
+test("Google Live cancels streamed audio when the user interrupts", async (t) => {
+  const { bot, audioOutput, audioCancels } = setup(t);
+  const ws = await start(bot);
+  await bot.ask("What color?");
+  assert.equal(audioCancels.length, 1);
+  ws.message({
+    serverContent: {
+      modelTurn: {
+        parts: [
+          {
+            inlineData: {
+              mimeType: "audio/pcm;rate=24000",
+              data: "AAD/fw==",
+            },
+          },
+        ],
+      },
+    },
+  });
+  await flush();
+  assert.equal(audioOutput.length, 1);
+  ws.message({ serverContent: { interrupted: true } });
+  await flush();
+  assert.equal(audioCancels.length, 2);
 });
 test("Gemini pairs controls with the typed turn and final tool image", async (t) => {
   const frames = [blue, red],

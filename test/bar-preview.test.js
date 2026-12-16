@@ -10,6 +10,16 @@ function loadBar(options = {}) {
   const sent = [];
   const processors = [];
   const results = [];
+  const utterances = [];
+  let speechCancels = 0;
+  const speechSynthesis = {
+    cancel() {
+      speechCancels++;
+    },
+    speak(utterance) {
+      utterances.push(utterance);
+    },
+  };
   let emit;
   function element(id, extra = {}) {
     const classes = new Set();
@@ -122,6 +132,12 @@ function loadBar(options = {}) {
   }
   const sandbox = {
     document,
+    window: { speechSynthesis },
+    SpeechSynthesisUtterance: class {
+      constructor(text) {
+        this.text = text;
+      }
+    },
     setTimeout,
     clearTimeout,
     performance: { now: () => Date.now() },
@@ -165,6 +181,8 @@ function loadBar(options = {}) {
     sent,
     results,
     processors,
+    utterances,
+    speechCancels: () => speechCancels,
     ui: (name, data) => emit(name, data),
     showApprovalReset: sandbox.showApprovalReset,
     submit: () => elements.get("command").onsubmit({ preventDefault() {} }),
@@ -432,6 +450,21 @@ test("a second press while voice connects opens no extra microphone", async () =
   assert.deepEqual(sent, []);
   await ui("reset");
   assert.equal(stopped, 1);
+});
+
+test("final replies are spoken in the selected language and status noise is ignored", async () => {
+  const { elements, ui, utterances, speechCancels } = loadBar();
+  elements.get("prompt").lang = "fr-FR";
+  await ui("speak", "Bonjour.");
+  assert.equal(utterances.length, 1);
+  assert.equal(utterances[0].text, "Bonjour.");
+  assert.equal(utterances[0].lang, "fr-FR");
+  assert.equal(speechCancels(), 1);
+  for (const text of ["", "Done", "Listening…", "Paused · You took control"])
+    await ui("speak", text);
+  assert.equal(utterances.length, 1);
+  await ui("reset");
+  assert.equal(speechCancels(), 2);
 });
 
 function displayStream() {

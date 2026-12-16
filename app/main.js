@@ -558,6 +558,7 @@ function finish(message) {
   disarm();
   busy = false;
   status(message);
+  ui("speak", message);
   ui("busy", false);
   if (!voice) {
     if (!numbers.active) globalShortcut.unregister("Escape");

@@ -122,6 +122,23 @@ function status(text, whisperHelp = false) {
       ? scrollTop
       : answer.scrollHeight;
 }
+function speak(text) {
+  const spokenText = String(text || "").trim();
+  if (
+    !spokenText ||
+    spokenText === "Done" ||
+    spokenText === tr("Done") ||
+    spokenText.startsWith("Listening") ||
+    spokenText.startsWith("Paused")
+  )
+    return;
+  const synthesis = window.speechSynthesis;
+  if (!synthesis || typeof SpeechSynthesisUtterance !== "function") return;
+  synthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(spokenText);
+  if (input.lang) utterance.lang = input.lang;
+  synthesis.speak(utterance);
+}
 function fail(e) {
   status(
     tr(e.message.replace(/^Error invoking remote method '[^']+': Error: /, "")),
@@ -169,6 +186,7 @@ function releaseDisplay() {
 }
 function reset() {
   release();
+  window.speechSynthesis?.cancel();
   clearTimeout(audioTimer);
   context?.close();
   context = null;
@@ -408,6 +426,9 @@ sky.on("ui", async (name, data) => {
       break;
     case "reset":
       reset();
+      break;
+    case "speak":
+      speak(data);
       break;
     case "release":
       release();

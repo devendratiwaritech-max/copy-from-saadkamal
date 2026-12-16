@@ -172,7 +172,14 @@ const korean = {
   "Install grim to capture your display.":
     "화면을 캡처하려면 grim을 설치하세요.",
   "Drag to move Opensky": "드래그하여 Opensky 이동",
-  "Ask Opensky…": "Opensky에 요청하세요…",
+  "Drag to move Yodha": "드래그하여 Yodha 이동",
+  "Ask Yodha…": "Yodha에게 요청하세요…",
+  "Wait for “Hi Yodha” before responding": "“Hi Yodha”라고 부를 때까지 대기",
+  "Works while voice is listening. Google receives all microphone audio during that session; the phrase is not detected locally. Enable automatic listening on launch for hands-free startup.":
+    "음성 듣기가 활성화된 동안 작동합니다. 세션 중 모든 마이크 오디오가 Google로 전송되며, 호출어는 이 기기에서 감지되지 않습니다. 핸즈프리 시작을 원하면 실행 시 자동 듣기를 켜세요.",
+  Sources: "출처",
+  "Close active window": "활성 창 닫기",
+  "Unsupported source link.": "지원되지 않는 출처 링크입니다.",
   Command: "명령",
   Settings: "설정",
   Stop: "중지",
@@ -231,8 +238,8 @@ const korean = {
     "Codex 로그인과 ChatGPT 요금제의 사용 한도를 이용합니다. 일부 화면 이미지와 음성 클립이 ChatGPT로 전송됩니다.",
   "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
     "OpenAI Realtime은 ChatGPT 구독과 별도로 과금됩니다. 듣는 동안 마이크 음성과 일부 화면 이미지가 OpenAI로 전송됩니다.",
-  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.":
-    "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 Google에 전송됩니다. 무료 요금제의 데이터는 Google 제품 개선에 사용될 수 있습니다. Google이 답변 음성을 스트리밍하고, 텍스트도 명령 막대에 표시됩니다.",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Requested web searches go through Google Search and sources appear in the bar. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.":
+    "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 Google에 전송됩니다. 요청한 웹 검색은 Google Search를 사용하고 출처가 명령 막대에 표시됩니다. 무료 요금제의 데이터는 Google 제품 개선에 사용될 수 있습니다. Google이 답변 음성을 스트리밍하고 텍스트도 표시됩니다.",
   "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha. Replies appear as text and are spoken with your system voice on this computer.":
     "듣는 동안에는 아무 말도 하지 않아도 마이크 음성과 주 화면이 초당 최대 1프레임으로 OpenRouter와 Google에 전송됩니다. OpenRouter 키와 크레딧을 사용하며, 실시간 기능은 알파 단계입니다. 답변은 명령 막대에 텍스트로 표시되고 이 컴퓨터의 시스템 음성으로 읽어 줍니다.",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
@@ -557,7 +564,14 @@ const simplifiedChinese = {
   "X11 input via xdotool.": "通过 xdotool 在 X11 中输入。",
   "Install grim to capture your display.": "请安装 grim 以截取屏幕画面。",
   "Drag to move Opensky": "拖动以移动 Opensky",
-  "Ask Opensky…": "问问 Opensky…",
+  "Drag to move Yodha": "拖动以移动 Yodha",
+  "Ask Yodha…": "问问 Yodha…",
+  "Wait for “Hi Yodha” before responding": "等待你说“Hi Yodha”后再回应",
+  "Works while voice is listening. Google receives all microphone audio during that session; the phrase is not detected locally. Enable automatic listening on launch for hands-free startup.":
+    "仅在语音聆听期间生效。会话期间的所有麦克风音频都会发送给 Google；唤醒词不会在本机检测。若要免手动启动，请开启启动时自动聆听。",
+  Sources: "来源",
+  "Close active window": "关闭当前窗口",
+  "Unsupported source link.": "不支持此来源链接。",
   Command: "指令",
   Settings: "设置",
   Stop: "停止",
@@ -615,8 +629,8 @@ const simplifiedChinese = {
     "使用你的 Codex 登录信息，受 ChatGPT 套餐额度限制。选取的屏幕画面和语音片段会发送给 ChatGPT。",
   "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
     "OpenAI 对 Realtime 单独计费，费用不含在 ChatGPT 套餐内。聆听期间，音频会实时传输给 OpenAI，同时发送选取的屏幕画面。",
-  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.":
-    "聆听期间，即使你没有说话，Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。免费方案的数据可能用于改进 Google 产品。Google 会流式播放语音回复，文字也会显示在指令栏中。",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Requested web searches go through Google Search and sources appear in the bar. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.":
+    "聆听期间，即使你没有说话，Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。用户请求的网页搜索会使用 Google Search，来源会显示在指令栏中。免费方案的数据可能用于改进 Google 产品。Google 会流式播放语音回复，文字也会显示在指令栏中。",
   "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha. Replies appear as text and are spoken with your system voice on this computer.":
     "聆听期间，即使你没有说话，OpenRouter 和 Google 也会接收麦克风音频和主屏幕画面（每秒最多 1 帧）。使用你的 OpenRouter 密钥和额度。Realtime 仍处于 Alpha 测试阶段。回复会以文字显示在指令栏中，并由这台电脑的系统语音朗读。",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":
@@ -1036,7 +1050,14 @@ const traditionalChinese = {
   "X11 input via xdotool.": "透過 xdotool 在 X11 中輸入。",
   "Install grim to capture your display.": "請安裝 grim 以擷取螢幕畫面。",
   "Drag to move Opensky": "拖曳以移動 Opensky",
-  "Ask Opensky…": "問問 Opensky…",
+  "Drag to move Yodha": "拖曳以移動 Yodha",
+  "Ask Yodha…": "問問 Yodha…",
+  "Wait for “Hi Yodha” before responding": "等待你說「Hi Yodha」後再回應",
+  "Works while voice is listening. Google receives all microphone audio during that session; the phrase is not detected locally. Enable automatic listening on launch for hands-free startup.":
+    "僅在語音聆聽期間生效。工作階段期間的所有麥克風音訊都會傳送給 Google；喚醒詞不會在本機偵測。若要免手動啟動，請開啟啟動時自動聆聽。",
+  Sources: "來源",
+  "Close active window": "關閉目前視窗",
+  "Unsupported source link.": "不支援此來源連結。",
   Command: "指令",
   Settings: "設定",
   Stop: "停止",
@@ -1095,8 +1116,8 @@ const traditionalChinese = {
     "使用你的 Codex 登入資訊，受 ChatGPT 方案用量限制。選取的螢幕畫面和語音片段會傳送給 ChatGPT。",
   "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.":
     "OpenAI 會對 Realtime 另行計費，費用未包含在 ChatGPT 方案內。聆聽期間，音訊會即時傳送給 OpenAI，並一併傳送選取的螢幕畫面。",
-  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.":
-    "聆聽期間，即使你沒有說話，Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。免費方案的資料可能用於改善 Google 產品。Google 會串流播放語音回覆，文字也會顯示在指令列中。",
+  "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Requested web searches go through Google Search and sources appear in the bar. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.":
+    "聆聽期間，即使你沒有說話，Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。使用者要求的網頁搜尋會使用 Google Search，來源會顯示在指令列中。免費方案的資料可能用於改善 Google 產品。Google 會串流播放語音回覆，文字也會顯示在指令列中。",
   "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha. Replies appear as text and are spoken with your system voice on this computer.":
     "聆聽期間，即使你沒有說話，OpenRouter 和 Google 也會收到麥克風音訊和主螢幕畫面（每秒最多 1 張）。使用你的 OpenRouter 金鑰和額度。Realtime 仍處於 Alpha 測試階段。回覆會以文字顯示在指令列中，並由這台電腦的系統語音朗讀。",
   "Gemini 4 Neon Fast uses Vercel’s higher-priced Fast tier. Vercel and the model provider receive prompts and screenshots on demand. Voice uses local Whisper.":

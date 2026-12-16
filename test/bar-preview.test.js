@@ -45,11 +45,20 @@ function loadBar(options = {}) {
         contains: (name) => classes.has(name),
       },
       setAttribute() {},
+      replaceChildren(...children) {
+        this.children = children;
+      },
+      append(...children) {
+        this.children.push(...children);
+      },
+      addEventListener(name, fn) {
+        this[name] = fn;
+      },
       focus() {},
       ...extra,
     };
   }
-  const prompt = element("prompt", { placeholder: "Ask Opensky…" });
+  const prompt = element("prompt", { placeholder: "Ask Yodha…" });
   elements.set("prompt", prompt);
   const locale = options.locale || "en";
   const html = fs.readFileSync(require.resolve("../app/bar.html"), "utf8");
@@ -172,6 +181,7 @@ function loadBar(options = {}) {
     },
     setTimeout,
     clearTimeout,
+    URL,
     performance: { now: () => Date.now() },
     ResizeObserver: class {
       observe() {}
@@ -239,6 +249,26 @@ test("a late Whisper refresh cannot reopen a dismissed message or overwrite a ne
     );
     assert(elements.get("whisperHelp").hidden);
   }
+});
+
+test("Google grounding sources render as HTTPS links and reset with the next status", async () => {
+  const opened = [];
+  const { elements, ui } = loadBar({
+    invoke: async (name, url) => opened.push([name, url]),
+  });
+  await ui("sources", [
+    { title: "Google result", url: "https://example.com/page" },
+    { title: "Unsafe", url: "javascript:alert(1)" },
+    { title: "Credential URL", url: "https://user@example.com/" },
+  ]);
+  const sources = elements.get("sources");
+  assert.equal(sources.hidden, false);
+  assert.equal(sources.children.length, 2);
+  await sources.children[1].click();
+  assert.deepEqual(opened, [["openSource", "https://example.com/page"]]);
+  await ui("status", "New answer");
+  assert.equal(sources.hidden, true);
+  assert.deepEqual(sources.children, []);
 });
 
 test("a pending Whisper check cannot replace the approval reset notice", async () => {
@@ -326,12 +356,12 @@ test("a typed draft survives partial and final previews and submits as typed", a
   await ui("partial", "click save now");
   assert.equal(input.placeholder, "click save now");
   await ui("partial", "");
-  assert.equal(input.placeholder, "Ask Opensky…");
+  assert.equal(input.placeholder, "Ask Yodha…");
   assert.equal(input.value, "my draft");
   assert(elements.get("go").classList.contains("text"));
   await submit();
   assert.deepEqual(sent, [["command", "my draft"]]);
-  assert.equal(input.placeholder, "Ask Opensky…");
+  assert.equal(input.placeholder, "Ask Yodha…");
   await ui("reset");
 });
 

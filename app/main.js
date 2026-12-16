@@ -297,6 +297,19 @@ const updates = new Updates({
   },
 });
 setupHandler("checkUpdates", () => updates.check());
+setupHandler("openSource", async (_, raw) => {
+  if (typeof raw !== "string" || raw.length > 2048)
+    throw Error("Unsupported source link.");
+  let url;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw Error("Unsupported source link.");
+  }
+  if (url.protocol !== "https:" || url.username || url.password)
+    throw Error("Unsupported source link.");
+  return shell.openExternal(url.href);
+});
 // Like update checks, pointer tolerance is available without a provider.
 setupHandler("pointerMode", (_, mode) => {
   if (mode !== pointerMode(mode)) throw Error("Unknown pointer tolerance.");
@@ -351,6 +364,7 @@ function settings() {
     startAtLoginError: loginStatus.error,
     startedAtLogin,
     autoListen: !!config.autoListen,
+    wakePhrase: config.wakePhrase === true,
     localVoice: !!config.localVoice,
     onboarded: !!config.onboarded,
     platform: process.platform,
@@ -558,6 +572,7 @@ function finish(message, details = {}) {
   disarm();
   busy = false;
   status(message);
+  ui("sources", details.sources || []);
   if (!details.audioOutput) ui("speak", message);
   ui("busy", false);
   if (!voice) {
@@ -766,8 +781,12 @@ async function execute(steps, localOnly, resolveStep) {
     }
     // Bind each key step before review. An earlier click may legitimately
     // select a window, but approval must never transfer to another one.
+    if (a === "close_window" && !driver.closeWindow)
+      throw Error("Closing windows this way is only supported on Windows.");
     const target =
-      a === "type" || a === "press" ? await keyboardTarget(signal) : null;
+      a === "type" || a === "press" || a === "close_window"
+        ? await keyboardTarget(signal)
+        : null;
     const checkKeys = async () => {
       if (
         target &&
@@ -909,6 +928,15 @@ async function execute(steps, localOnly, resolveStep) {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
       }
     }
+    if (a === "close_window") {
+      await checkKeys();
+      driver.closeWindow(target);
+      if (!localOnly) {
+        await delay(config.slow ? 250 : 55);
+        await verify();
+      }
+      break;
+    }
     if (a === "type" && driver.gnome && !(await driver.typable(s.text)))
       // Terminals paste from the selection, other apps from the clipboard.
       await paste(s.text, {
@@ -1009,7 +1037,13 @@ function connect() {
     audioEnabled: !!config.routerAudio,
     localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
-    preferences: [languageInstructions(config.language), config.preferences]
+    preferences: [
+      languageInstructions(config.language),
+      mode === "gemini" && config.wakePhrase
+        ? "Wake phrase enabled: Respond to spoken requests only when the utterance begins with 'Hi Yodha'. If the phrase is said by itself, reply 'I'm here. What can I do?' Continue the request following the phrase without requiring it again. Ignore other speech and never take action until addressed with this phrase."
+        : "",
+      config.preferences,
+    ]
       .filter(Boolean)
       .join("\n"),
     cancel,

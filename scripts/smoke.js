@@ -1184,7 +1184,7 @@ app
       'document.documentElement.lang==="ko" && $("micPerm").textContent==="설정 ↗"',
     );
     assert.equal(await run('$("micRow").hidden'), false);
-    assert.equal(await run('$("prompt").placeholder'), "Opensky에 요청하세요…");
+    assert.equal(await run('$("prompt").placeholder'), "Yodha에게 요청하세요…");
     assert.equal(
       await run(
         '$("provider").querySelector("option[value=custom]").textContent',

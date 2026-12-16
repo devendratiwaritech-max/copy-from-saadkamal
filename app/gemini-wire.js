@@ -41,7 +41,7 @@ const speechLanguageCodes = new Set([
 function prompt(preferences) {
   return (
     instructions +
-    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nUser preferences: " +
+    "\nYou receive a live desktop view. Wait for a spoken or typed request. Never act on a screen change alone. If Google Search is available, use it when the user asks to search or needs current information; cite retrieved sources and never claim a search you did not perform. Call desktop immediately without narration. Wait for its result and the new screen before the next batch. For a single action, call the tool once. Do not repeat a scroll, keypress, click or label while the interface is updating. After success reply with one short sentence.\nUser preferences: " +
     (preferences || "")
   );
 }
@@ -73,6 +73,7 @@ function google(key, model, preferences, language) {
         contextWindowCompression: { slidingWindow: {} },
         sessionResumption: handle ? { handle } : {},
         tools: [
+          { googleSearch: {} },
           {
             functionDeclarations: [
               {
@@ -118,6 +119,32 @@ function google(key, model, preferences, language) {
     },
     read(e) {
       const content = e.serverContent;
+      const sources = (content?.groundingMetadata?.groundingChunks || [])
+        .slice(0, 20)
+        .map((chunk) => chunk?.web)
+        .filter((web) => web && typeof web.uri === "string")
+        .map((web) => {
+          try {
+            const url = new URL(web.uri);
+            if (url.protocol !== "https:" || url.username || url.password)
+              return null;
+            return {
+              title:
+                typeof web.title === "string" && web.title.trim()
+                  ? web.title.trim().slice(0, 160)
+                  : url.hostname,
+              url: url.href,
+            };
+          } catch {
+            return null;
+          }
+        })
+        .filter(Boolean)
+        .filter(
+          (source, index, list) =>
+            list.findIndex((other) => other.url === source.url) === index,
+        )
+        .slice(0, 5);
       const audio = (content?.modelTurn?.parts || [])
         .map((part) => part?.inlineData)
         .filter(
@@ -139,6 +166,7 @@ function google(key, model, preferences, language) {
         cancelled: e.toolCallCancellation?.ids,
         delta: content?.outputTranscription?.text,
         audio,
+        sources,
         calls: e.toolCall?.functionCalls,
         done:
           content?.turnComplete && content.interactionStatus !== "IN_PROGRESS",

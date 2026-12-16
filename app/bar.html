@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'"
     />
-    <title>Opensky</title>
+    <title>Yodha · Opensky</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -15,14 +15,14 @@
         <img
           src="../assets/icon.svg"
           width="26"
-          alt="Opensky"
-          title="Drag to move Opensky"
+          alt="Yodha"
+          title="Drag to move Yodha"
         />
         <div id="entry">
           <input
             id="prompt"
             dir="auto"
-            placeholder="Ask Opensky…"
+            placeholder="Ask Yodha…"
             autocomplete="off"
             aria-label="Command"
           />
@@ -62,6 +62,7 @@
       <div id="approval" role="status" hidden>Waiting for approval</div>
       <section id="response" hidden>
         <div role="status" id="answer" dir="auto"></div>
+        <div id="sources" hidden></div>
         <button id="dismiss" title="Dismiss">×</button>
         <div id="whisperHelp" hidden>
           <button type="button" id="whisperGuide">Local setup guide ↗</button>
@@ -256,6 +257,12 @@
                 id="autoListen"
             /></label>
             <p id="voiceNote"></p>
+            <label class="row" id="wakePhraseRow" hidden
+              >Wait for “Hi Yodha” before responding<input
+                type="checkbox"
+                id="wakePhrase"
+            /></label>
+            <p id="wakePhraseHint"></p>
           </div>
         </section>
         <section id="optionsPage" hidden>

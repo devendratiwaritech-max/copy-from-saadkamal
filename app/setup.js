@@ -17,7 +17,7 @@ const descriptions = {
     "Uses your Codex sign-in and ChatGPT plan limits. Selected screen images and voice clips go to ChatGPT.",
   api: "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.",
   gemini:
-    "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.",
+    "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Requested web searches go through Google Search and sources appear in the bar. Free-tier data may be used to improve Google products. Google streams spoken replies; text also appears in the bar.",
   routerlive:
     "While listening, OpenRouter and Google receive mic audio and your primary screen at up to 1 frame/sec, even during silence. Uses your OpenRouter key and credits. Realtime is in alpha. Replies appear as text and are spoken with your system voice on this computer.",
   vercel:
@@ -269,6 +269,11 @@ function refreshVoice() {
                 "Starts the microphone when Opensky opens. Spoken commands and screen images go to {provider}.",
                 { provider: names[selected()] },
               );
+  $("wakePhraseRow").hidden = selected() !== "gemini";
+  $("wakePhraseHint").hidden = selected() !== "gemini";
+  $("wakePhraseHint").textContent = tr(
+    "Works while voice is listening. Google receives all microphone audio during that session; the phrase is not detected locally. Enable automatic listening on launch for hands-free startup.",
+  );
   buttons();
 }
 function populate(list, custom = false, saved = prefs.models[selected()]) {
@@ -709,6 +714,7 @@ async function openSettings(saved, reconnect = false) {
   $("slow").checked = prefs.slow;
   $("reviewMode").value = prefs.reviewMode;
   $("autoListen").checked = prefs.autoListen;
+  $("wakePhrase").checked = prefs.wakePhrase === true;
   tabs("Connection");
   resizeBar();
   await loadProvider(false, first || reconnect);
@@ -780,6 +786,7 @@ async function save(listen) {
       reviewMode: requestedReview,
       shareControls: !$("controlOptions").hidden && $("shareControls").checked,
       autoListen: canSpeak() && $("autoListen").checked && (!first || start),
+      wakePhrase: id === "gemini" && $("wakePhrase").checked,
     });
     applyLanguage(prefs);
     $("reviewMode").value = prefs.reviewMode;

@@ -113,11 +113,13 @@ test("Google setup blocks media until handshake and typed input starts no backgr
   const config = ws.sent[0].setup;
   assert.equal(config.model, "models/gemini-4-live");
   assert.equal(config.generationConfig.speechConfig, undefined);
+  assert.deepEqual(config.tools[0], { googleSearch: {} });
   assert.equal(
-    config.tools[0].functionDeclarations[0].behavior,
+    config.tools[1].functionDeclarations[0].behavior,
     "NON_BLOCKING",
   );
   assert.match(config.systemInstruction.parts[0].text, /test preferences/);
+  assert.match(config.systemInstruction.parts[0].text, /Google Search/);
   assert.deepEqual(config.contextWindowCompression, { slidingWindow: {} });
   ws.message({ setupComplete: {} });
   await asking;
@@ -161,6 +163,15 @@ test("Google Live streams native audio for immediate playback and marks the fina
         ],
       },
       outputTranscription: { text: "नमस्ते." },
+      groundingMetadata: {
+        groundingChunks: [
+          {
+            web: { title: "Google result", uri: "https://example.com/result" },
+          },
+          { web: { title: "Duplicate", uri: "https://example.com/result" } },
+          { web: { title: "Unsafe", uri: "javascript:alert(1)" } },
+        ],
+      },
     },
   });
   await flush();
@@ -169,7 +180,12 @@ test("Google Live streams native audio for immediate playback and marks the fina
   ]);
   ws.message({ serverContent: { turnComplete: true } });
   assert.deepEqual(answers, ["नमस्ते."]);
-  assert.deepEqual(completions, [{ audioOutput: true }]);
+  assert.deepEqual(completions, [
+    {
+      audioOutput: true,
+      sources: [{ title: "Google result", url: "https://example.com/result" }],
+    },
+  ]);
 });
 test("Google Live cancels streamed audio when the user interrupts", async (t) => {
   const { bot, audioOutput, audioCancels } = setup(t);
@@ -852,11 +868,14 @@ test("OpenRouter uses its existing key and Google uses a separate key", () => {
     provider: "gemini",
     model: defaults.gemini,
     key: "google-secret",
+    wakePhrase: true,
   };
   const both = saveConfig(r, g, storage, {});
   assert.equal(readKey("openrouter", both, storage, {}), prefs.key);
   assert.equal(readKey("routerlive", both, storage, {}), prefs.key);
   assert.equal(readKey("gemini", both, storage, {}), g.key);
+  assert.equal(both.wakePhrase, true);
+  assert.equal(r.wakePhrase, false);
   assert.equal(
     readKey("gemini", both, storage, { GEMINI_API_KEY: "direct" }),
     "direct",
@@ -874,6 +893,8 @@ test("OpenRouter uses its existing key and Google uses a separate key", () => {
     () => saveConfig(r, { ...g, model: prefs.model }, storage, {}),
     /model/,
   );
+  const switched = saveConfig(both, prefs, storage, {});
+  assert.equal(switched.wakePhrase, false);
 });
 
 test("Gemini streams an answer to the bar before waiting for the audio turn to end", async (t) => {

@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld("sky", {
         "permissions",
         "testScreen",
         "getKey",
+        "openSource",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);

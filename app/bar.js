@@ -108,6 +108,7 @@ function status(text, whisperHelp = false) {
   whisperAttempt++;
   $("whisperHelp").hidden = !whisperHelp;
   $("whisperCheck").disabled = false;
+  showSources([]);
   const answer = $("answer");
   const { scrollTop, scrollHeight, clientHeight, textContent } = answer;
   const atBottom = scrollHeight - clientHeight - scrollTop <= 1;
@@ -124,6 +125,44 @@ function status(text, whisperHelp = false) {
     !atBottom && answer.textContent.startsWith(textContent)
       ? scrollTop
       : answer.scrollHeight;
+}
+function showSources(items) {
+  const section = $("sources");
+  section.replaceChildren();
+  const valid = [];
+  for (const item of Array.isArray(items) ? items.slice(0, 5) : []) {
+    if (!item || typeof item.url !== "string") continue;
+    try {
+      const url = new URL(item.url);
+      if (url.protocol !== "https:" || url.username || url.password) continue;
+      valid.push({
+        title:
+          typeof item.title === "string" && item.title.trim()
+            ? item.title.trim().slice(0, 160)
+            : url.hostname,
+        url: url.href,
+      });
+    } catch {
+      continue;
+    }
+  }
+  if (!valid.length) {
+    section.hidden = true;
+    return;
+  }
+  const heading = document.createElement("strong");
+  heading.textContent = tr("Sources");
+  section.append(heading);
+  for (const source of valid) {
+    const link = document.createElement("button");
+    link.type = "button";
+    link.textContent = source.title;
+    link.addEventListener("click", () => {
+      sky.invoke("openSource", source.url).catch(fail);
+    });
+    section.append(link);
+  }
+  section.hidden = false;
 }
 function speak(text) {
   const spokenText = String(text || "").trim();
@@ -253,6 +292,7 @@ function reset() {
   stream = null;
   voice = audioReady = busy = false;
   $("approval").hidden = true;
+  showSources([]);
   preview("");
   refresh();
 }
@@ -473,6 +513,9 @@ sky.on("ui", async (name, data) => {
       break;
     case "status":
       status(data);
+      break;
+    case "sources":
+      showSources(data);
       break;
     case "whisperUnavailable":
       status(data, true);

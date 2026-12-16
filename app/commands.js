@@ -226,6 +226,7 @@ class LocalCommands {
 }
 const actions = [
   "open",
+  "close_window",
   "move",
   "click",
   "double_click",
@@ -286,8 +287,10 @@ const tool = {
 function validate(steps) {
   if (!Array.isArray(steps) || !steps.length || steps.length > maxSteps)
     throw Error(`Expected 1–${maxSteps} actions`);
-  for (const s of steps) {
+  for (const [index, s] of steps.entries()) {
     if (!s || !actions.includes(s.action)) throw Error("Unsupported action");
+    if (s.action === "close_window" && index !== steps.length - 1)
+      throw Error("Close window must be the final action in its batch.");
     const { action: a, x, y, w, h } = s;
     if (
       ["open", "type", "press", "label"].includes(a) &&

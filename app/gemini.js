@@ -290,6 +290,7 @@ class Gemini {
       rounds: 0,
       reply: "",
       audioOutput: false,
+      sources: [],
       controller: new AbortController(),
     });
     this.loud = 0;
@@ -395,6 +396,15 @@ class Gemini {
     const turn = this.turn;
     // Never let a frame, a greeting or a late response initiate desktop input.
     if (!turn || turn.preparing) return;
+    for (const source of e.sources || []) {
+      if (
+        source &&
+        typeof source.title === "string" &&
+        typeof source.url === "string" &&
+        !turn.sources.some((item) => item.url === source.url)
+      )
+        turn.sources.push(source);
+    }
     for (const chunk of e.audio || []) {
       turn.audioOutput = true;
       this.outputAudio?.(chunk);
@@ -430,6 +440,7 @@ class Gemini {
       clearTimeout(this.timer);
       this.done(turn.reply.trim() || "Done", {
         audioOutput: turn.audioOutput,
+        sources: turn.sources,
       });
       this.renewIfIdle();
     }

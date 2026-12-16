@@ -5,14 +5,20 @@ const assert = require("node:assert/strict");
 // in its own process, so the platform override stays here.
 Object.defineProperty(process, "platform", { value: "win32" });
 const sent = [];
+const windowCalls = [];
 const user32 = {
   func: (signature) =>
-    signature.includes("SendInput")
-      ? (count, input) => {
-          sent.push(Buffer.from(input));
-          return count;
+    signature.includes("PostMessageW")
+      ? (...args) => {
+          windowCalls.push(args);
+          return 1;
         }
-      : () => 1,
+      : signature.includes("SendInput")
+        ? (count, input) => {
+            sent.push(Buffer.from(input));
+            return count;
+          }
+        : () => 1,
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -62,6 +68,12 @@ test("Windows sends the function-key virtual codes", () => {
       { vk: 111 + n, flags: 2 },
     ]);
   }
+});
+
+test("Windows requests a normal close on the captured foreground window", () => {
+  driver.closeWindow(1);
+  assert.deepEqual(windowCalls, [[1, 0x0010, 0, 0]]);
+  assert.throws(() => driver.closeWindow(2), /target changed/);
 });
 
 test("Linux names function keys for xdotool and Hyprland", async () => {

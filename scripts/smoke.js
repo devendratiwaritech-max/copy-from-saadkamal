@@ -458,9 +458,13 @@ app
           '!$("autoListen").checked && $("notice").textContent.includes("silence")',
         ),
       );
+      const notice = await run('$("notice").textContent');
+      assert.match(notice, /text/);
       assert.match(
-        await run('$("notice").textContent'),
-        /text in the bar and aren’t read aloud/,
+        notice,
+        provider === "gemini"
+          ? /Google streams spoken replies/
+          : /system voice on this computer/,
       );
       await run('$("settings").requestSubmit()');
       await check(`$("setupError").textContent.includes("${label} API key")`);

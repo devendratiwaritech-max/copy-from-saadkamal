@@ -9,6 +9,7 @@ function loadBar(options = {}) {
   const elements = new Map();
   const sent = [];
   const processors = [];
+  const results = [];
   let emit;
   function element(id, extra = {}) {
     const classes = new Set();
@@ -79,7 +80,23 @@ function loadBar(options = {}) {
       return elements.get(id);
     },
     querySelector: () => element("main"),
-    createElement: (tag) => element(tag, { muted: false }),
+    createElement: (tag) =>
+      tag === "video"
+        ? element(tag, {
+            muted: false,
+            videoWidth: 1920,
+            videoHeight: 1080,
+            srcObject: null,
+            play: options.play || (async () => {}),
+          })
+        : tag === "canvas"
+          ? element(tag, {
+              width: 0,
+              height: 0,
+              getContext: () => ({ drawImage() {} }),
+              toDataURL: () => "data:image/jpeg;base64,AA",
+            })
+          : element(tag, { muted: false }),
     onkeydown: null,
   };
   const stream = {
@@ -114,13 +131,17 @@ function loadBar(options = {}) {
     navigator: {
       mediaDevices: {
         getUserMedia: options.getUserMedia || (async () => stream),
-        getDisplayMedia: async () => stream,
+        getDisplayMedia: options.getDisplayMedia || (async () => stream),
       },
     },
     AudioContext,
     AudioWorkletNode,
     sky: {
-      send: (name, data) => sent.push([name, data]),
+      send: (name, data, ...rest) => {
+        sent.push([name, data]);
+        if (name === "result")
+          results.push({ id: data, value: rest[0], error: rest[1] });
+      },
       invoke:
         options.invoke ||
         (async (name) =>
@@ -142,6 +163,7 @@ function loadBar(options = {}) {
   return {
     elements,
     sent,
+    results,
     processors,
     ui: (name, data) => emit(name, data),
     showApprovalReset: sandbox.showApprovalReset,
@@ -410,4 +432,83 @@ test("a second press while voice connects opens no extra microphone", async () =
   assert.deepEqual(sent, []);
   await ui("reset");
   assert.equal(stopped, 1);
+});
+
+function displayStream() {
+  const track = {
+    stopped: 0,
+    onended: null,
+    stop() {
+      this.stopped++;
+    },
+  };
+  return { track, getTracks: () => [track], getVideoTracks: () => [track] };
+}
+
+test("a refused screen capture does not block the next request", async () => {
+  let opened = 0;
+  const { ui, results } = loadBar({
+    getDisplayMedia: async () => {
+      if (++opened === 1) throw Error("Permission denied");
+      return displayStream();
+    },
+  });
+  await ui("media", { id: 1, kind: "frame" });
+  await ui("media", { id: 2, kind: "frame" });
+  assert.equal(opened, 2);
+  assert.equal(results[0].error, "Permission denied");
+  assert.equal(results[1].error, undefined);
+  assert.match(results[1].value, /^data:image\/jpeg/);
+  await ui("reset");
+});
+
+test("a capture that cannot start playing releases its stream and the next request recovers", async () => {
+  const streams = [];
+  let plays = 0;
+  const { ui, results } = loadBar({
+    getDisplayMedia: async () => {
+      const stream = displayStream();
+      streams.push(stream);
+      return stream;
+    },
+    play: async () => {
+      if (++plays === 1) throw Error("Playback blocked");
+    },
+  });
+  await ui("media", { id: 1, kind: "frame" });
+  assert.equal(results[0].error, "Playback blocked");
+  assert.equal(streams[0].track.stopped, 1);
+  await ui("media", { id: 2, kind: "frame" });
+  assert.equal(streams.length, 2);
+  assert.equal(results[1].error, undefined);
+  assert.equal(streams[1].track.stopped, 0);
+  await ui("reset");
+  assert.equal(streams[1].track.stopped, 1);
+});
+
+test("Stop while a capture is opening releases the late stream and leaves a newer request alone", async () => {
+  const pending = [Promise.withResolvers(), Promise.withResolvers()];
+  const streams = [displayStream(), displayStream()];
+  let opened = 0;
+  const { ui, results } = loadBar({
+    getDisplayMedia: () => pending[opened++].promise,
+  });
+  const first = ui("media", { id: 1, kind: "frame" });
+  await ui("release");
+  const second = ui("media", { id: 2, kind: "frame" });
+  pending[0].resolve(streams[0]);
+  await first;
+  assert.equal(streams[0].track.stopped, 1);
+  assert.equal(results[0].error, "Cancelled");
+  // A request that arrives while the newer capture is opening joins it.
+  const third = ui("media", { id: 3, kind: "frame" });
+  pending[1].resolve(streams[1]);
+  await Promise.all([second, third]);
+  assert.equal(opened, 2);
+  assert.equal(streams[1].track.stopped, 0);
+  assert.deepEqual(
+    results.filter((r) => !r.error).map((r) => r.id),
+    [2, 3],
+  );
+  await ui("reset");
 });

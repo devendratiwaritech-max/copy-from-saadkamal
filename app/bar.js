@@ -282,23 +282,40 @@ document.onkeydown = (e) => {
 function capture() {
   if (opening) return opening;
   const v = displayVersion;
-  opening = (async () => {
-    const s = await navigator.mediaDevices.getDisplayMedia({
-      video: { frameRate: 24 },
-      audio: false,
-    });
-    if (v !== displayVersion) {
-      s.getTracks().forEach((t) => t.stop());
-      throw Error("Cancelled");
+  const attempt = (async () => {
+    let s;
+    try {
+      s = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 24 },
+        audio: false,
+      });
+      if (v !== displayVersion) throw Error("Cancelled");
+      display = s;
+      s.getVideoTracks()[0].onended = () => {
+        if (s === display) sky.send("stop");
+      };
+      video.srcObject = s;
+      await video.play();
+      // Stop can arrive while the video is starting. Don't hand a released
+      // capture to the request that is waiting for a frame.
+      if (v !== displayVersion) throw Error("Cancelled");
+    } catch (error) {
+      // A failed or cancelled capture must not keep sharing the screen.
+      s?.getTracks().forEach((t) => t.stop());
+      if (s && s === display) {
+        display = null;
+        video.srcObject = null;
+      }
+      throw error;
     }
-    display = s;
-    s.getVideoTracks()[0].onended = () => {
-      if (s === display) sky.send("stop");
-    };
-    video.srcObject = s;
-    await video.play();
   })();
-  return opening;
+  opening = attempt;
+  // Forget a failed attempt so the next request can try again. Stop may
+  // already have started a newer capture; leave that one alone.
+  attempt.catch(() => {
+    if (opening === attempt) opening = null;
+  });
+  return attempt;
 }
 const frameCanvas = document.createElement("canvas");
 async function media(kind, arg, fresh = false) {

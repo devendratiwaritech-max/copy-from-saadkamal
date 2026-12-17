@@ -18,8 +18,13 @@ const programs = {
   textedit: ["TextEdit", "notepad.exe"],
   notepad: ["TextEdit", "notepad.exe"],
 };
-const appNames = [...Object.keys(programs), ...folders];
-if (process.platform === "win32") appNames.push(...windowsApps);
+const appNames = [
+  ...new Set([
+    ...Object.keys(programs),
+    ...folders,
+    ...(process.platform === "win32" ? windowsApps : []),
+  ]),
+];
 // Names models often use for the same programs.
 const aliases = {
   safari: "browser",
@@ -125,7 +130,7 @@ function normalizeShortcut(value) {
 // Workflows also accept these prefixes but their values are case-sensitive.
 function withoutCommandPrefix(input) {
   return input
-    .replace(/^(?:hey,?\s+)?open\s*sky,?\s+/i, "")
+    .replace(/^(?:hey,?\s+)?(?:open\s*sky|yodha),?\s+/i, "")
     .replace(/^(?:please,?\s+)?(?:can|could)\s+you\s+/i, "")
     .replace(/^please,?\s+/i, "");
 }
@@ -299,7 +304,10 @@ function validate(steps) {
       throw Error("Invalid text");
     if (a === "open") {
       const name = appName(s.text);
-      if (!appNames.includes(name)) throw Error("Unsupported app");
+      if (!appNames.includes(name))
+        throw Error(
+          "Unsupported app. Yodha can open built-in apps and folders such as browser, Chrome, calculator, Settings, or Downloads.",
+        );
       s.text = name;
     }
     if (a === "press") {

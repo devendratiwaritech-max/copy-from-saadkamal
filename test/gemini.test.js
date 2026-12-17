@@ -378,6 +378,7 @@ test("OpenRouter uses a bearer key, 24 kHz and one tool reply per completed call
   assert.equal(new URL(ws.url).hostname, "openrouter.ai");
   assert(!ws.url.includes("sk-or-"));
   assert.equal(ws.headers.Authorization, "Bearer sk-or-test");
+  assert.equal(ws.headers["X-Title"], "Yodha");
   assert.equal(ws.sent[0].session.audio.input.format.rate, 24000);
   bot.audio(Buffer.alloc(960));
   await flush();

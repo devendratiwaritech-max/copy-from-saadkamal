@@ -14,8 +14,10 @@ const { endpoint } = require("../app/local-services");
 test("allow only named folders and apps, including polite spoken requests", () => {
   for (const [input, name] of [
     ["Hey Opensky, can you open Chrome?", "chrome"],
+    ["Hey Yodha, can you open Chrome?", "chrome"],
     ["Hey, Open Sky, can you open Chrome?", "chrome"],
     ["Opensky, please open my Downloads folder.", "downloads"],
+    ["Yodha, please open my Downloads folder.", "downloads"],
     ["Open the desktop", "desktop"],
     ["Open my documents", "documents"],
     ["Could you open pictures, please?", "pictures"],
@@ -502,4 +504,16 @@ test("open still rejects web addresses and anything unlisted", () => {
       /Unsupported app/,
       text,
     );
+});
+
+test("unsupported app errors suggest safe built-in alternatives", () => {
+  assert.throws(
+    () => validate([{ action: "open", text: "an unknown app" }]),
+    (error) => {
+      assert.match(error.message, /Unsupported app/);
+      assert.match(error.message, /browser, Chrome, calculator, Settings/);
+      assert.doesNotMatch(error.message, /unknown app/);
+      return true;
+    },
+  );
 });

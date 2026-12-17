@@ -105,6 +105,8 @@ function status(text, whisperHelp = false) {
   // Stop clears the status before displaying a startup error. Only a new
   // message or request should supersede that error.
   if (text) clearTimeout(startErrorTimer);
+  $("copyAnswer").textContent = tr("Copy response");
+  $("copyAnswer").setAttribute("aria-label", tr("Copy response"));
   whisperAttempt++;
   $("whisperHelp").hidden = !whisperHelp;
   $("whisperCheck").disabled = false;
@@ -245,6 +247,15 @@ input.oninput = () => {
     sky.send("warm");
 };
 $("dismiss").onclick = () => status("");
+$("copyAnswer").onclick = async () => {
+  try {
+    await sky.invoke("copyReply", $("answer").textContent);
+    $("copyAnswer").textContent = tr("Copied");
+    $("copyAnswer").setAttribute("aria-label", tr("Copied"));
+  } catch (error) {
+    fail(error);
+  }
+};
 $("whisperGuide").onclick = async () => {
   const attempt = whisperAttempt;
   try {

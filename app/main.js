@@ -87,6 +87,7 @@ const {
   reviewCount,
 } = require("./controls/review");
 const { paste } = require("./paste");
+const { copyReply } = require("./copy-reply");
 const { portalDisplay, portalSource } = require("./gnome");
 const { Login, LOGIN_FLAG } = require("./login");
 const {
@@ -176,6 +177,11 @@ let bar,
   idleTimer,
   clearMarks,
   stopActiveWatch;
+ipcMain.handle("copyReply", (event, text) => {
+  if (!bar || bar.isDestroyed() || event.sender !== bar.webContents)
+    throw Error("Cannot copy this response.");
+  return copyReply(text, (reply) => clipboard.writeText(reply));
+});
 let config = {},
   configPath,
   shortcut,
@@ -292,7 +298,7 @@ const updates = new Updates({
   busy: () => busy || voice,
   beforeRestart: () => stop(),
   progress: (text) => {
-    tray?.setToolTip(text || (voice ? listeningTip() : "Opensky"));
+    tray?.setToolTip(text || (voice ? listeningTip() : "Yodha"));
     ui("updateProgress", text);
   },
 });
@@ -549,15 +555,15 @@ function stop(message = "") {
   closeLabelWorker();
   voice = busy = false;
   visibility?.restore();
-  tray?.setToolTip("Opensky");
+  tray?.setToolTip("Yodha");
   globalShortcut.unregister("Escape");
   ui("reset");
   status(message);
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
-    ? tr("Opensky · Sharing screen and microphone")
-    : tr("Opensky · Listening");
+    ? tr("Yodha · Sharing screen and microphone")
+    : tr("Yodha · Listening");
 }
 function finish(message, details = {}) {
   if (guard.unverifiedClick)
@@ -568,7 +574,7 @@ function finish(message, details = {}) {
     message = tr("No visible change. Check the result before continuing.");
   guard.reset(numbers.active);
   visibility?.restore();
-  tray?.setToolTip(voice ? listeningTip() : "Opensky");
+  tray?.setToolTip(voice ? listeningTip() : "Yodha");
   disarm();
   busy = false;
   status(message);
@@ -1022,7 +1028,7 @@ function connect() {
   let settled;
   function prepare() {
     if (!reviewing() && visibility.park()) {
-      tray.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
+      tray.setToolTip(voice ? listeningTip() : tr("Yodha · Working"));
       settled = delay(55);
     }
   }
@@ -1334,7 +1340,7 @@ async function waylandCommand(event, input) {
       else mark(step);
     } else {
       if (previous?.error) throw previous.error;
-      if (!previous) throw Error("Focus a window before opening Opensky.");
+      if (!previous) throw Error("Focus a window before opening Yodha.");
       await wayland.send(step, previous, guard.signal, () => {
         if (!bar.isFocused() || !previous)
           throw Error("Paused · The target changed. Ask again.");
@@ -1605,10 +1611,10 @@ else
         .createFromPath(path.join(__dirname, "../assets/tray.png"))
         .resize({ width: 18, height: 18 }),
     );
-    tray.setToolTip("Opensky");
+    tray.setToolTip("Yodha");
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: tr("Show Opensky"), click: show },
+        { label: tr("Show Yodha"), click: show },
         { label: tr("Stop"), click: () => stop() },
         {
           label: tr("Check for Updates…"),
@@ -1616,7 +1622,7 @@ else
           click: () => updates.check(),
         },
         { type: "separator" },
-        { label: tr("Quit Opensky"), click: () => app.quit() },
+        { label: tr("Quit Yodha"), click: () => app.quit() },
       ]),
     );
     tray.on("click", show);

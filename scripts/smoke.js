@@ -705,6 +705,18 @@ app
     assert(await run(atEnd));
     await run('$("answer").scrollTop = 40; status("New reply ".repeat(100))');
     assert(await run(atEnd));
+    const originalWriteText = clipboard.writeText;
+    let copiedReply;
+    try {
+      clipboard.writeText = (text) => {
+        copiedReply = text;
+      };
+      await run('$("copyAnswer").click()');
+      await check('$("copyAnswer").textContent===tr("Copied")');
+      assert.equal(copiedReply, await run('$("answer").textContent'));
+    } finally {
+      clipboard.writeText = originalWriteText;
+    }
     await run('$("dismiss").click()');
     await check('innerHeight <= 66 && $("response").hidden');
     await run('$("gear").click()');
@@ -1195,10 +1207,10 @@ app
     console.log("Synthetic capture, crop and recording passed");
     // Closing settings and exiting Opensky are deliberately separate actions.
     for (const [locale, label] of [
-      ["en", "Quit Opensky"],
-      ["zh-Hans", "退出 Opensky"],
-      ["zh-Hant", "結束 Opensky"],
-      ["ko-KR", "Opensky 종료"],
+      ["en", "Quit Yodha"],
+      ["zh-Hans", "退出 Yodha"],
+      ["zh-Hant", "結束 Yodha"],
+      ["ko-KR", "Yodha 종료"],
     ]) {
       await run(`setUiLanguage("${locale}"); openSettings()`);
       assert.equal(await run('$("quitLabel").textContent'), label);
@@ -1239,7 +1251,7 @@ app
     );
     await run('$("quit").click()');
     await quitting;
-    console.log("Settings Quit Opensky reaches app shutdown");
+    console.log("Settings Quit Yodha reaches app shutdown");
     app.exit(process.exitCode || 0);
   })
   .catch((e) => {
